@@ -1,4 +1,5 @@
 def summarize(result, corridor):
+    "Get the road trip summary statistics."
     trips = result.trips
     travel_time = trips.travel_time.mean()
     return {
@@ -28,3 +29,20 @@ def travel_time_by_minute(result):
     minute = (trips.entered_at // 60).astype(int)
     table = trips.groupby([minute, "direction"]).travel_time.mean()
     return table.rename_axis(["minute", "direction"]).reset_index()
+
+def percentile_travel_time(result, q=95):
+    "Road time which (100-q)% of the cars exceed."
+    return float(result.trips.travel_time.quantile(q / 100))
+
+
+def stops_distribution(result):
+    "How many cars had x stops (x = 1, 2, ...)."
+    counts = result.trips.stops.value_counts().sort_index()
+    return counts.rename_axis("stops").reset_index(name="vehicles")
+
+
+def throughput_per_minute(result):
+    "How many cars left corridor every minute"
+    minute = (result.trips.exited_at // 60).astype(int)
+    table = result.trips.groupby([minute, "direction"]).size()
+    return table.rename_axis(["minute", "direction"]).reset_index(name="vehicles")
