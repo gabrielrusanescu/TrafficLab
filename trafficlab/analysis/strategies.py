@@ -1,49 +1,72 @@
 import numpy as np
 
-def simultaneous(street):
-    "All traffic lights turn green at the same time."
-    return [0.0] * len(street.lights)
+from trafficlab.engine.corridor import EAST, WEST
 
-def alternating(street):
-    "After a half of the cycle half of traffic lights turn green, another half red."
-    result = []
-    for i in range(len(street.lights)):
-        x = street.cycle/2 * (i%2)
-        result.append(x)
-    return result
+# strategiile de coordonare, fiecare intoarce decalajele (offset-urile) semafoarelor
 
-def green_wave(street):
-    "Each light turns green when a car arrivers there."
-    result = []
-    for position in range(len(street.lights)):
-        x = position / street.speed_limit % street.cycle
-        result.append(x)
-    return result
 
-def green_wave_compromise(corridor):
-    "Middle offset between west and east green wave."
-    east = np.array(green_wave_east(corridor))
-    west = np.array(green_wave_west(corridor))
-    scale = 2 * np.pi / corridor.cycle
-    x = np.cos(east * scale) + np.cos(west * scale)
-    y = np.sin(east * scale) + np.sin(west * scale)
-    return list(np.arctan2(y, x) / scale % corridor.cycle)
+def simultaneous(corridor):
+    # toate se fac verzi in acelasi moment
+    offsets = []
+    for i in range(len(corridor.lights)):
+        offsets.append(0.0)
+    return offsets
 
-def random_offsets(street):
-    rand = np.random.default_rng(0)
-    return list(rand.choice(0, street.cycle, len(street.lights)))
 
-def paired_alternating(corridor):
-    "Lights work in pairs: two at phase 0, next two at half of the cycle."
-    half = corridor.cycle / 2
-    return [half * ((i // 2) % 2) for i in range(len(corridor.lights))]
+def alternating(corridor):
+    # din doi in doi, semafoarele sunt decalate cu jumatate de ciclu
+    jumatate = corridor.cycle / 2
+    offsets = []
+    for i in range(len(corridor.lights)):
+        if i % 2 == 0:
+            offsets.append(0.0)
+        else:
+            offsets.append(jumatate)
+    return offsets
+
+
+def green_wave(corridor, direction):
+    # fiecare semafor se face verde exact cand ajung masinile de la cel dinainte
+    linii = list(corridor.stop_lines(direction))
+    # le pun in ordinea intersectiilor
+    for i in range(len(linii)):
+        for j in range(i + 1, len(linii)):
+            if linii[j].intersection < linii[i].intersection:
+                aux = linii[i]
+                linii[i] = linii[j]
+                linii[j] = aux
+
+    offsets = []
+    for linie in linii:
+        timpdrum = linie.distance / corridor.speed_limit
+        offsets.append(timpdrum % corridor.cycle)
+    return offsets
+
+
+def green_wave_east(corridor):
+    return green_wave(corridor, EAST)
+
+
+def green_wave_west(corridor):
+    return green_wave(corridor, WEST)
+
+
+def random_offsets(corridor, seed=0):
+    # fara nicio coordonare, ca si cum fiecare semafor ar fi fost reglat separat
+    rng = np.random.default_rng(seed)
+    valori = rng.uniform(0, corridor.cycle, len(corridor.lights))
+    return list(valori)
+
 
 STRATEGIES = {
     "simultaneous": simultaneous,
     "alternating": alternating,
-    "paired_alternating": paired_alternating,
     "green_wave_east": green_wave_east,
     "green_wave_west": green_wave_west,
-    "green_wave_compromise": green_wave_compromise,
     "random": random_offsets,
 }
+
+
+def apply_strategy(name, corridor):
+    offsets = STRATEGIES[name](corridor)
+    return corridor.with_offsets(offsets)
