@@ -3,48 +3,61 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-APP = Path(__file__).resolve().parents[1] / "app.py"
+caleapp = Path(__file__).resolve().parents[1] / "app.py"
 
 
-def widget(widgets, label):
-    return next(widget for widget in widgets if widget.label == label)
+def gasestewidget(lista, eticheta):
+    for w in lista:
+        if w.label == eticheta:
+            return w
+    return None
 
 
 @pytest.fixture
-def app():
-    instance = AppTest.from_file(str(APP), default_timeout=120).run()
-    widget(instance.slider, "Durata simulată (minute)").set_value(5)
-    return instance.run()
+def aplicatie():
+    app = AppTest.from_file(str(caleapp), default_timeout=120)
+    app.run()
+    # pun durata mica ca sa nu dureze testele o vesnicie
+    slider = gasestewidget(app.slider, "Durata simulata (minute)")
+    slider.set_value(5)
+    app.run()
+    return app
 
 
-def test_app_starts_with_four_pages(app):
-    assert not app.exception
-    assert [tab.label for tab in app.tabs] == [
-        "Simulare",
-        "Comparație strategii",
-        "Optimizare",
-        "Cerere și validare",
-    ]
+def test_pornestecupatrupagini(aplicatie):
+    assert not aplicatie.exception
+    pagini = []
+    for tab in aplicatie.tabs:
+        pagini.append(tab.label)
+    assert pagini == ["Simulare", "Comparatie strategii", "Optimizare", "Cerere si validare"]
 
 
-def test_sidebar_exposes_scenario_controls(app):
-    labels = {item.label for item in app.sidebar.slider}
-    assert "Număr de intersecții" in labels
-    assert "Durata ciclului (s)" in labels
-    assert "Nivelul cererii (1 = normal)" in labels
+def test_sidebaraslidere(aplicatie):
+    etichete = []
+    for s in aplicatie.sidebar.slider:
+        etichete.append(s.label)
+    assert "Numar de intersectii" in etichete
+    assert "Durata ciclului (s)" in etichete
+    assert "Nivelul cererii (1 = normal)" in etichete
 
 
-def test_simulation_page_runs_and_shows_metrics(app):
-    widget(app.button, "Rulează simularea").click().run()
+def test_simularearuleazasiaratametrici(aplicatie):
+    buton = gasestewidget(aplicatie.button, "Ruleaza simularea")
+    buton.click()
+    aplicatie.run()
+    assert not aplicatie.exception
 
-    assert not app.exception
-    assert {metric.label for metric in app.metric} >= {
-        "Vehicule",
-        "Timp mediu de parcurs",
-        "Întârziere medie",
-        "Coadă maximă",
-    }
+    etichete = []
+    for m in aplicatie.metric:
+        etichete.append(m.label)
+    # textul e exact ca in app.py,
+    for nume in ["Vehicule", "Timp mediu de parcurs", "Intarziere medie", "Coada maxima"]:
+        assert nume in etichete
 
 
-def test_comparison_and_optimization_pages_explain_missing_analysis(app):
-    assert any("modulului de analiză" in item.value for item in app.info)
+def test_comparatiesioptimizarefaraanaliza(aplicatie):
+    gasit = False
+    for mesaj in aplicatie.info:
+        if "modulului de analiza" in mesaj.value:
+            gasit = True
+    assert gasit
