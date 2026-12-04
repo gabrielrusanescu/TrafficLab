@@ -8,7 +8,7 @@ import streamlit as st
 from trafficlab.analysis.demand import generate_demand
 from trafficlab.engine.corridor import DIRECTIONS
 from trafficlab.engine.simulation import run_micro
-from trafficlab.strategies import STRATEGIES
+from trafficlab.analysis.strategies import STRATEGIES
 from trafficlab.ui import plots
 from trafficlab.ui.labels import DIRECTION_LABELS, METRIC_LABELS, STRATEGY_LABELS
 

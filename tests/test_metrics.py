@@ -9,6 +9,7 @@ from trafficlab.engine.results import SimResult
 def corridor():
     return build_corridor(intersections=4, spacing=300, speed_kmh=54)
 
+@pytest.fixture
 def result():
     trips = pd.DataFrame(
         {

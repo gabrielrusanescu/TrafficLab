@@ -45,9 +45,10 @@ def best_strategy(corridor, demands):
 
 def coordinate_search(corridor, demands, step=2.0, max_rounds=10):
     # optimizatorul nostru: luam semafoarele pe rand (fara primul) si incercam
-    # toate valorile din `step` in `step` secunde, pastram cea mai buna.
+    # sa le decalam, impreuna cu toate semafoarele de dupa ele, cu fiecare
+    # multiplu de `step` secunde. Asa nu stricam ce am reglat deja intre ele.
     # ne oprim cand o runda intreaga nu mai aduce nicio imbunatatire
-    valori = np.arange(0, corridor.cycle, step)
+    valori = np.arange(step, corridor.cycle, step)
     offsets = list(corridor.offsets)
     best = mean_delay(corridor, offsets, demands)
     istoric = [best]
@@ -56,27 +57,31 @@ def coordinate_search(corridor, demands, step=2.0, max_rounds=10):
     for runda in range(max_rounds):
         imbunatatit = False
         for semafor in range(1, len(offsets)):
-            valoare_buna = None
+            incercare_buna = None
             intarziere_buna = None
             for v in valori:
                 incercare = list(offsets)
-                incercare[semafor] = float(v)
+                for j in range(semafor, len(offsets)):
+                    incercare[j] = offsets[j] + float(v)
                 intarziere = mean_delay(corridor, incercare, demands)
                 evaluari += 1
                 if intarziere_buna is None or intarziere < intarziere_buna:
                     intarziere_buna = intarziere
-                    valoare_buna = float(v)
+                    incercare_buna = incercare
 
             if intarziere_buna < best:
                 best = intarziere_buna
-                offsets[semafor] = valoare_buna
+                offsets = incercare_buna
                 imbunatatit = True
 
         istoric.append(best)
         if not imbunatatit:
             break
 
-    return OptimizationResult(offsets, best, istoric, evaluari)
+    rezultat = []
+    for x in offsets:
+        rezultat.append(float(x % corridor.cycle))
+    return OptimizationResult(rezultat, best, istoric, evaluari)
 
 def evolution_search(corridor, demands, generations=30, seed=0):
     # differential evolution din scipy, ca sa avem cu ce compara.
@@ -87,8 +92,8 @@ def evolution_search(corridor, demands, generations=30, seed=0):
     def functieobiectiv(offsetliber):
         return mean_delay(corridor, [start[0]] + list(offsetliber), demands)
 
-    def salveazabest(rezultat):
-        istoric.append(float(rezultat.fun))
+    def salveazabest(intermediate_result):
+        istoric.append(float(intermediate_result.fun))
 
     limite = [(0, corridor.cycle)] * (len(start) - 1)
     gasit = differential_evolution(functieobiectiv, limite, x0=start[1:], maxiter=generations,

@@ -51,7 +51,7 @@ def test_diagramatimpspatiu():
     coridor = build_corridor(intersections=4, cycle=60, green=30)
     fig = plots.time_space_diagram(pozitiiexemplu(), coridor, until=100)
 
-    assert numetrasee(fig) == ["spre est", "spre vest", "Faza rosie"]
+    assert numetrasee(fig) == ["spre est", "spre vest", "Fază roșie"]
     assert max(fig.data[0].x) < 100
     assert len(fig.data[2].x) > 0
 

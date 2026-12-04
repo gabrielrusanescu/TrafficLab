@@ -44,12 +44,13 @@ def replicate(corridor, profiles, start_hour, duration, runs=10, model="micro"):
 def compare_plans(plans, profiles, start_hour, duration, runs=10, model="micro", progress=None):
     "Generate a table with multiple plans of lights."
     tables = []
-    for done, name in enumerate(plans, start=1):
-        tables[name] = replicate(plans[name], profiles, start_hour, duration, runs, model)
+    for done, (name, corridor) in enumerate(plans.items(), start=1):
+        table = replicate(corridor, profiles, start_hour, duration, runs, model)
+        table.insert(0, "plan", name)
+        tables.append(table)
         if progress:
             progress(done / len(plans))
-    combined = pd.concat(tables, names=["plan", "row"])
-    return combined.reset_index(level="plan").reset_index(drop=True)
+    return pd.concat(tables, ignore_index=True)
 
 def summarize_runs(runs):
     "Mean and confidence half-width of every metric, one row per plan."

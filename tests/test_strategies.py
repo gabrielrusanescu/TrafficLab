@@ -6,6 +6,7 @@ from trafficlab.analysis.strategies import STRATEGIES, apply_strategy
 from trafficlab.engine.corridor import EAST, WEST, build_corridor
 from trafficlab.engine.simulation import run_micro
 
+@pytest.fixture
 def corridor():
     return build_corridor(intersections=4, spacing=250, cycle=60, green=30, speed_kmh=45)
 
